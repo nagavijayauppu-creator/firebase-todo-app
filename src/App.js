@@ -28,7 +28,6 @@ function App() {
     if (!user) return;
 
     const q = query(tasksCollection, where("userId", "==", user.uid));
-
     const data = await getDocs(q);
     setTasks(data.docs.map((d) => ({ ...d.data(), id: d.id })));
   }, [user, tasksCollection]);
@@ -79,11 +78,23 @@ function App() {
     await signOut(auth);
   };
 
-  // ✅ Auth listener
+  // 🔐 AUTH LISTENER WITH EMAIL VERIFICATION CHECK (ADDED)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        // 🔁 always reload to get latest verification status
+        await currentUser.reload();
+
+        // 🚫 block unverified users
+        if (!currentUser.emailVerified) {
+          await signOut(auth);
+          setUser(null);
+          return;
+        }
+      }
       setUser(currentUser);
     });
+
     return unsubscribe;
   }, []);
 
